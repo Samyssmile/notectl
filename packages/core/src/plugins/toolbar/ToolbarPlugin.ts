@@ -13,15 +13,10 @@ import { ServiceKey } from '../Plugin.js';
 import type { Plugin, PluginConfig, PluginContext } from '../Plugin.js';
 import { type EditorUIService, EditorUIServiceKey } from '../editor-ui/EditorUI.js';
 import { ActionButton, type ActionButtonSpec, createSeparator } from '../shared/ActionButton.js';
-import {
-	applyRovingTabindex,
-	findFirstEnabled,
-	findLastEnabled,
-	findNextEnabled,
-	resolveHorizontalDirection,
-} from '../shared/KeyboardNav.js';
+import { findFirstEnabled } from '../shared/KeyboardNav.js';
 import { resolveLocale } from '../shared/PluginHelpers.js';
 import { type PopupServiceAPI, PopupServiceKey } from '../shared/PopupManager.js';
+import { ToolbarRovingFocus } from '../shared/ToolbarRovingFocus.js';
 import type { ToolbarItem } from './ToolbarItem.js';
 import { TOOLBAR_LOCALE_EN, type ToolbarLocale, loadToolbarLocale } from './ToolbarLocale.js';
 import {
@@ -126,7 +121,7 @@ export class ToolbarPlugin implements Plugin {
 	private readonly hiddenItems = new Set<string>();
 	private readonly layoutConfig: ToolbarLayoutConfig | null;
 	private overflowBehavior: ToolbarOverflowBehaviorType;
-	private focusedIndex = 0;
+	private readonly roving: ToolbarRovingFocus = new ToolbarRovingFocus(() => this.getTabElements());
 	private tooltip: ToolbarTooltip | null = null;
 	private ui: EditorUIService | null = null;
 	private cleanups: (() => void)[] = [];
@@ -293,7 +288,7 @@ export class ToolbarPlugin implements Plugin {
 					this.visibleElements = overflowBtn
 						? [...visibleButtons, overflowBtn]
 						: [...visibleButtons];
-					this.initRovingTabindex();
+					this.roving.reset();
 				},
 				onItemActivated: (btn: HTMLButtonElement, item: ToolbarItem) => {
 					this.activateButton(btn, item);
@@ -333,7 +328,7 @@ export class ToolbarPlugin implements Plugin {
 		}
 
 		this.overflowController?.update(this.buttons);
-		this.initRovingTabindex();
+		this.roving.reset();
 		this.updateButtonStates(this.context.getState());
 	}
 
@@ -356,21 +351,6 @@ export class ToolbarPlugin implements Plugin {
 			: this.buttons.map((b) => b.element);
 	}
 
-	private initRovingTabindex(): void {
-		const elements: HTMLButtonElement[] = this.getTabElements();
-		const first: number = findFirstEnabled(elements);
-		this.focusedIndex = first >= 0 ? first : 0;
-		applyRovingTabindex(elements, this.focusedIndex);
-	}
-
-	private setRovingFocus(index: number): void {
-		const elements: HTMLButtonElement[] = this.getTabElements();
-		if (index < 0 || index >= elements.length) return;
-		this.focusedIndex = index;
-		applyRovingTabindex(elements, index);
-		elements[index]?.focus();
-	}
-
 	/**
 	 * Moves keyboard focus into the toolbar, honouring the roving tabindex: the
 	 * previously focused button wins when it is still enabled, otherwise the
@@ -379,18 +359,9 @@ export class ToolbarPlugin implements Plugin {
 	focus(): boolean {
 		if (!this.isFocusable()) return false;
 
-		const elements: HTMLButtonElement[] = this.getTabElements();
-		const remembered: number = this.focusedIndex;
-		const index: number =
-			remembered >= 0 && remembered < elements.length && !elements[remembered]?.disabled
-				? remembered
-				: findFirstEnabled(elements);
-		if (index < 0) return false;
-
 		// A popup left open would swallow the focus ring behind it.
 		this.ui?.closePopup();
-		this.setRovingFocus(index);
-		return true;
+		return this.roving.focus();
 	}
 
 	/** Whether the toolbar is currently rendered, visible, and has an enabled button. */
@@ -414,60 +385,19 @@ export class ToolbarPlugin implements Plugin {
 		return document.activeElement;
 	}
 
-	private syncFocusedIndex(): void {
-		const active: Element | null = this.getActiveElement();
-		const elements: HTMLButtonElement[] = this.getTabElements();
-		const idx: number = elements.findIndex((el) => el === active);
-		if (idx >= 0) {
-			this.focusedIndex = idx;
-		}
-	}
-
 	// --- Toolbar Keyboard ---
 
 	private handleToolbarKeydown(e: KeyboardEvent): void {
-		const elements: HTMLButtonElement[] = this.getTabElements();
-		if (elements.length === 0) return;
-
-		this.syncFocusedIndex();
-
-		switch (e.key) {
-			case 'ArrowRight':
-			case 'ArrowLeft': {
-				e.preventDefault();
-				const rtl: boolean = this.toolbarElement ? isRtlContext(this.toolbarElement) : false;
-				const dir: 1 | -1 = resolveHorizontalDirection(e.key, rtl);
-				const next: number = findNextEnabled(elements, this.focusedIndex, dir);
-				this.setRovingFocus(next);
-				break;
-			}
-			case 'Home': {
-				e.preventDefault();
-				const first: number = findFirstEnabled(elements);
-				if (first >= 0) this.setRovingFocus(first);
-				break;
-			}
-			case 'End': {
-				e.preventDefault();
-				const last: number = findLastEnabled(elements);
-				if (last >= 0) this.setRovingFocus(last);
-				break;
-			}
-			case 'Enter':
-			case ' ': {
-				e.preventDefault();
-				const focused: HTMLButtonElement | undefined = elements[this.focusedIndex];
-				focused?.click();
-				break;
-			}
-			case 'Escape': {
-				// An open popup owns Escape first (it closes and refocuses its trigger).
-				if (this.ui?.isPopupOpen()) break;
-				e.preventDefault();
-				this.returnFocusToContent();
-				break;
-			}
+		if (e.key === 'Escape') {
+			// An open popup owns Escape first (it closes and refocuses its trigger).
+			if (this.ui?.isPopupOpen()) return;
+			e.preventDefault();
+			this.returnFocusToContent();
+			return;
 		}
+		this.roving.handleKeydown(e, this.getActiveElement(), () =>
+			this.toolbarElement ? isRtlContext(this.toolbarElement) : false,
+		);
 	}
 
 	/** Activates a toolbar button (shared between mouse click and keyboard). */
