@@ -13,3 +13,4 @@ export type {
 	PopupHandle,
 	PopupServiceAPI,
 } from '../shared/PopupManager.js';
+export type { PopupPosition } from '../shared/PopupPositioning.js';

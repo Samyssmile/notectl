@@ -28,7 +28,9 @@ const ENTRY_BUDGETS = [
 	// No feature renderer or framework is pulled into core by the UI contracts entry.
 	// #266: measured 116.10 KB; the IME conflict fallback maps the replaced range's content
 	// through the composition's edits, and commits follow a split into the new block.
-	['Core', 'src/index.ts', 116.5],
+	// #288 bubble toolbar groundwork: measured 116.98 KB; shared action buttons, roving focus
+	// and per-instance top-layer tooltips, centered popup placement and the outside-press opt-out.
+	['Core', 'src/index.ts', 117],
 	['UI contracts', 'src/ui.ts', 0.5],
 	['Presets (minimal)', 'src/presets/minimal.ts', 5],
 	['Presets (full)', 'src/presets/full.ts', 140],

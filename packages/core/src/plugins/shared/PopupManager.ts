@@ -39,6 +39,13 @@ export interface PopupConfig {
 	readonly restoreFocusTo?: HTMLElement;
 	readonly onClose?: () => void;
 	readonly position?: PopupPosition;
+	/** Gap between the anchor and the popup in CSS pixels. Defaults to 2. */
+	readonly offset?: number;
+	/**
+	 * Close the popup on a mouse or touch press outside it and its anchor.
+	 * Defaults to `true`; pass `false` for surfaces whose visibility the owner manages.
+	 */
+	readonly dismissOnOutsidePress?: boolean;
 	readonly parent?: PopupHandle;
 	readonly referenceNode?: Node;
 }
@@ -184,13 +191,15 @@ export class PopupManager implements PopupServiceAPI {
 			if (!this.stack.includes(entry)) return handle;
 			this.observePosition(entry);
 
-			entry.listenerRegistrationTimer = setTimeout(() => {
-				entry.listenerRegistrationTimer = null;
-				if (!this.stack.includes(entry)) return;
-				document.addEventListener('mousedown', clickOutsideHandler);
-				document.addEventListener('touchstart', clickOutsideHandler);
-				entry.documentListenerAttached = true;
-			}, 0);
+			if (config.dismissOnOutsidePress !== false) {
+				entry.listenerRegistrationTimer = setTimeout(() => {
+					entry.listenerRegistrationTimer = null;
+					if (!this.stack.includes(entry)) return;
+					document.addEventListener('mousedown', clickOutsideHandler);
+					document.addEventListener('touchstart', clickOutsideHandler);
+					entry.documentListenerAttached = true;
+				}, 0);
+			}
 
 			if (config.autoFocus !== false) this.focusFirstItem(entry);
 
@@ -315,6 +324,7 @@ export class PopupManager implements PopupServiceAPI {
 		}
 		positionPopup(entry.element, anchorRect, {
 			position: config.position ?? 'below-start',
+			offset: config.offset,
 			isRtl: this.isRtlContext(),
 		});
 	}

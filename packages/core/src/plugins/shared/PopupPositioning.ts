@@ -9,7 +9,12 @@ import type { ViewportRect } from '../../view/SelectionGeometry.js';
 
 // --- Types ---
 
-export type PopupPosition = 'below-start' | 'below-end' | 'right';
+/**
+ * Where a popup opens relative to its anchor. `above-center` and `below-center`
+ * center the popup on the anchor, try the named side first and flip to the
+ * other side when it does not fit the viewport.
+ */
+export type PopupPosition = 'below-start' | 'below-end' | 'right' | 'above-center' | 'below-center';
 
 export interface PositionOptions {
 	readonly position: PopupPosition;
@@ -201,9 +206,34 @@ export function positionPopup(
 			}
 			break;
 		}
+		case 'above-center':
+		case 'below-center': {
+			const preferAbove: boolean = options.position === 'above-center';
+			const above: number = anchor.top - popupHeight - offset;
+			const below: number = anchor.bottom + offset;
+			const fitsAbove: boolean = above >= POPUP_MIN_MARGIN;
+			const fitsBelow: boolean = below + popupHeight <= vpHeight - POPUP_MIN_MARGIN;
+			const useAbove: boolean = preferAbove ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
+			const left: number = clampToViewport(
+				anchor.left + anchor.width / 2 - popupWidth / 2,
+				popupWidth,
+				vpWidth,
+			);
+			const top: number = clampToViewport(useAbove ? above : below, popupHeight, vpHeight);
+			styles.top = `${top - cbOffset.y}px`;
+			styles.left = `${left - cbOffset.x}px`;
+			styles.right = 'auto';
+			break;
+		}
 	}
 
 	setStyleProperties(popup, styles);
+}
+
+/** Keeps a popup edge inside the viewport margin; the start edge wins when the popup is larger. */
+function clampToViewport(start: number, size: number, viewport: number): number {
+	const max: number = viewport - size - POPUP_MIN_MARGIN;
+	return Math.max(POPUP_MIN_MARGIN, Math.min(start, max));
 }
 
 /**

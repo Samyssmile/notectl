@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContainingBlockOffset } from './PopupPositioning.js';
 import {
 	appendToRoot,
@@ -113,6 +113,75 @@ describe('PopupPositioning', () => {
 			expect(popup.style.position).toBe('fixed');
 			expect(popup.style.right).not.toBe('auto');
 			expect(popup.style.left).toBe('auto');
+		});
+	});
+
+	describe('centered placement', () => {
+		/** A 100x40 popup in an 800x600 viewport. */
+		function sizedPopup(): HTMLDivElement {
+			vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(800);
+			vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(600);
+			const popup: HTMLDivElement = document.createElement('div');
+			Object.defineProperty(popup, 'offsetWidth', { value: 100 });
+			Object.defineProperty(popup, 'offsetHeight', { value: 40 });
+			return popup;
+		}
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('centers below the anchor with the offset', () => {
+			const popup = sizedPopup();
+
+			positionPopup(popup, new DOMRect(300, 200, 80, 20), { position: 'below-center', offset: 8 });
+
+			expect(popup.style.top).toBe('228px'); // bottom 220 + 8
+			expect(popup.style.left).toBe('290px'); // center 340 - 50
+			expect(popup.style.right).toBe('auto');
+		});
+
+		it('centers above the anchor with the offset', () => {
+			const popup = sizedPopup();
+
+			positionPopup(popup, new DOMRect(300, 200, 80, 20), { position: 'above-center', offset: 8 });
+
+			expect(popup.style.top).toBe('152px'); // top 200 - 40 - 8
+			expect(popup.style.left).toBe('290px');
+		});
+
+		it('flips above when there is no room below', () => {
+			const popup = sizedPopup();
+
+			positionPopup(popup, new DOMRect(300, 560, 80, 20), { position: 'below-center', offset: 8 });
+
+			expect(popup.style.top).toBe('512px'); // top 560 - 40 - 8
+		});
+
+		it('flips below when there is no room above', () => {
+			const popup = sizedPopup();
+
+			positionPopup(popup, new DOMRect(300, 20, 80, 20), { position: 'above-center', offset: 8 });
+
+			expect(popup.style.top).toBe('48px'); // bottom 40 + 8
+		});
+
+		it('keeps the preferred side clamped on screen when neither side fits', () => {
+			const popup = sizedPopup();
+
+			positionPopup(popup, new DOMRect(300, 10, 80, 580), { position: 'below-center', offset: 8 });
+
+			expect(popup.style.top).toBe('556px'); // 600 - 40 - 4 margin
+		});
+
+		it('clamps horizontally to the viewport margin on both edges', () => {
+			const popup = sizedPopup();
+
+			positionPopup(popup, new DOMRect(0, 200, 20, 20), { position: 'below-center' });
+			expect(popup.style.left).toBe('4px');
+
+			positionPopup(popup, new DOMRect(780, 200, 20, 20), { position: 'below-center' });
+			expect(popup.style.left).toBe('696px'); // 800 - 100 - 4
 		});
 	});
 

@@ -252,6 +252,43 @@ describe('PopupManager', () => {
 			manager.destroy();
 		});
 
+		it('closes on an outside press by default', () => {
+			vi.useFakeTimers();
+			const manager = createManager();
+			manager.open({ anchor: new DOMRect(0, 0, 80, 30), content: () => {} });
+			vi.runAllTimers();
+
+			document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+
+			expect(manager.isOpen()).toBe(false);
+			manager.destroy();
+			vi.useRealTimers();
+		});
+
+		it('ignores outside presses when dismissOnOutsidePress is false', () => {
+			vi.useFakeTimers();
+			const manager = createManager();
+			const addSpy = vi.spyOn(document, 'addEventListener');
+			manager.open({
+				anchor: new DOMRect(0, 0, 80, 30),
+				content: () => {},
+				dismissOnOutsidePress: false,
+			});
+			vi.runAllTimers();
+
+			document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+			document.body.dispatchEvent(new Event('touchstart', { bubbles: true, composed: true }));
+
+			expect(manager.isOpen()).toBe(true);
+			const pressListeners = addSpy.mock.calls.filter(
+				(call) => call[0] === 'mousedown' || call[0] === 'touchstart',
+			);
+			expect(pressListeners).toHaveLength(0);
+			addSpy.mockRestore();
+			manager.destroy();
+			vi.useRealTimers();
+		});
+
 		it('does not attach deferred outside listener after an immediate close', () => {
 			vi.useFakeTimers();
 			const manager = createManager();
@@ -378,6 +415,19 @@ describe('PopupManager', () => {
 			const handle = manager.open({ anchor: new DOMRect(0, 0, 10, 10), content: () => {} });
 			handle.close();
 			expect(() => manager.reposition(handle)).not.toThrow();
+			manager.destroy();
+		});
+
+		it('applies the configured placement and offset', () => {
+			const manager = createManager();
+			const handle = manager.open({
+				anchor: new DOMRect(100, 50, 80, 30),
+				content: () => {},
+				position: 'below-start',
+				offset: 10,
+			});
+
+			expect(handle.getElement().style.top).toBe('90px'); // bottom 80 + 10
 			manager.destroy();
 		});
 	});
