@@ -12,16 +12,16 @@ import type { Transaction } from '../../state/Transaction.js';
 import { ServiceKey } from '../Plugin.js';
 import type { Plugin, PluginConfig, PluginContext } from '../Plugin.js';
 import { type EditorUIService, EditorUIServiceKey } from '../editor-ui/EditorUI.js';
-import { applyRovingTabindex } from '../shared/KeyboardNav.js';
-import { resolveLocale } from '../shared/PluginHelpers.js';
-import { type PopupServiceAPI, PopupServiceKey } from '../shared/PopupManager.js';
-import type { ToolbarItem } from './ToolbarItem.js';
 import {
+	applyRovingTabindex,
 	findFirstEnabled,
 	findLastEnabled,
 	findNextEnabled,
 	resolveHorizontalDirection,
-} from './ToolbarKeyboardNav.js';
+} from '../shared/KeyboardNav.js';
+import { resolveLocale } from '../shared/PluginHelpers.js';
+import { type PopupServiceAPI, PopupServiceKey } from '../shared/PopupManager.js';
+import type { ToolbarItem } from './ToolbarItem.js';
 import { TOOLBAR_LOCALE_EN, type ToolbarLocale, loadToolbarLocale } from './ToolbarLocale.js';
 import {
 	ToolbarOverflowBehavior,

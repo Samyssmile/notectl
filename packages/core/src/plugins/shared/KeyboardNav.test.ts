@@ -8,7 +8,7 @@ import {
 	getEnabledIndices,
 	navigateGrid,
 	resolveHorizontalDirection,
-} from './ToolbarKeyboardNav.js';
+} from './KeyboardNav.js';
 
 function makeButtons(disabledIndices: number[] = [], count = 5): HTMLButtonElement[] {
 	const buttons: HTMLButtonElement[] = [];
@@ -20,7 +20,7 @@ function makeButtons(disabledIndices: number[] = [], count = 5): HTMLButtonEleme
 	return buttons;
 }
 
-describe('ToolbarKeyboardNav', () => {
+describe('KeyboardNav', () => {
 	describe('getEnabledIndices', () => {
 		it('returns all indices when none disabled', () => {
 			const buttons = makeButtons();
