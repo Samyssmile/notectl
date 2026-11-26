@@ -61,10 +61,12 @@
 	fill: currentColor;
 }
 
-/* Tooltip (rendered as fixed-position element in shadow root) */
+/* Tooltip (fixed-position element in the shadow root, promoted to the top layer as a popover) */
 .notectl-toolbar-tooltip {
 	padding: 4px 8px;
+	border: none;
 	border-radius: 4px;
+	overflow: visible;
 	background: var(--notectl-tooltip-bg);
 	color: var(--notectl-tooltip-fg);
 	font-size: 11px;

@@ -17,6 +17,7 @@ import { findFirstEnabled } from '../shared/KeyboardNav.js';
 import { resolveLocale } from '../shared/PluginHelpers.js';
 import { type PopupServiceAPI, PopupServiceKey } from '../shared/PopupManager.js';
 import { ToolbarRovingFocus } from '../shared/ToolbarRovingFocus.js';
+import { ToolbarTooltip } from '../shared/ToolbarTooltip.js';
 import type { ToolbarItem } from './ToolbarItem.js';
 import { TOOLBAR_LOCALE_EN, type ToolbarLocale, loadToolbarLocale } from './ToolbarLocale.js';
 import {
@@ -24,7 +25,6 @@ import {
 	type ToolbarOverflowBehavior as ToolbarOverflowBehaviorType,
 } from './ToolbarOverflowBehavior.js';
 import { ToolbarOverflowController } from './ToolbarOverflowController.js';
-import { ToolbarTooltip } from './ToolbarTooltip.js';
 
 // --- Layout Config ---
 
