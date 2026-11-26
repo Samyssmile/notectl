@@ -1,6 +1,6 @@
 /**
  * ToolbarRenderers: pure rendering functions for toolbar popup content.
- * Grid pickers, dropdown menus, and separator elements.
+ * Grid pickers and dropdown menus.
  */
 
 import { setStyleProperties } from '../../style/StyleRuntime.js';
@@ -137,13 +137,4 @@ export function renderDropdown(
 
 		container.appendChild(btn);
 	}
-}
-
-/** Creates a toolbar group separator element. */
-export function createSeparator(): HTMLSpanElement {
-	const sep: HTMLSpanElement = document.createElement('span');
-	sep.className = 'notectl-toolbar-separator';
-	sep.setAttribute('role', 'separator');
-	sep.setAttribute('part', 'toolbar-divider');
-	return sep;
 }

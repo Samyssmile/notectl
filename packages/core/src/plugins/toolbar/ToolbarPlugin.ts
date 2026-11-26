@@ -12,6 +12,7 @@ import type { Transaction } from '../../state/Transaction.js';
 import { ServiceKey } from '../Plugin.js';
 import type { Plugin, PluginConfig, PluginContext } from '../Plugin.js';
 import { type EditorUIService, EditorUIServiceKey } from '../editor-ui/EditorUI.js';
+import { ActionButton, type ActionButtonSpec, createSeparator } from '../shared/ActionButton.js';
 import {
 	applyRovingTabindex,
 	findFirstEnabled,
@@ -28,7 +29,6 @@ import {
 	type ToolbarOverflowBehavior as ToolbarOverflowBehaviorType,
 } from './ToolbarOverflowBehavior.js';
 import { ToolbarOverflowController } from './ToolbarOverflowController.js';
-import { createSeparator } from './ToolbarRenderers.js';
 import { ToolbarTooltip } from './ToolbarTooltip.js';
 
 // --- Layout Config ---
@@ -92,12 +92,27 @@ export const ToolbarServiceKey = new ServiceKey<ToolbarServiceAPI>('toolbar');
 /** Value of `aria-keyshortcuts` on the toolbar, matching the registered keymap. */
 const TOOLBAR_FOCUS_SHORTCUT = 'Alt+F10';
 
+/** `part` name of the separators between toolbar groups. */
+const SEPARATOR_PART = 'toolbar-divider';
+
 // --- Plugin ---
 
 interface ToolbarButton {
-	element: HTMLButtonElement;
-	item: ToolbarItem;
-	comboLabelEl: HTMLSpanElement | null;
+	readonly element: HTMLButtonElement;
+	readonly item: ToolbarItem;
+	readonly control: ActionButton;
+}
+
+/** Initial presentation of a registry item; the first action snapshot refines it. */
+function toButtonSpec(item: ToolbarItem): ActionButtonSpec {
+	return {
+		id: item.id,
+		label: item.label,
+		tooltip: item.tooltip ?? item.label,
+		icon: item.icon ?? '',
+		popupType: item.popupType ?? null,
+		value: null,
+	};
 }
 
 export class ToolbarPlugin implements Plugin {
@@ -487,7 +502,7 @@ export class ToolbarPlugin implements Plugin {
 			if (groupItems.length === 0) continue;
 
 			if (!firstGroup) {
-				this.toolbarElement.appendChild(createSeparator());
+				this.toolbarElement.appendChild(createSeparator(SEPARATOR_PART));
 			}
 			firstGroup = false;
 
@@ -527,7 +542,7 @@ export class ToolbarPlugin implements Plugin {
 		let firstGroup = true;
 		for (const [, groupItems] of groups) {
 			if (!firstGroup) {
-				this.toolbarElement.appendChild(createSeparator());
+				this.toolbarElement.appendChild(createSeparator(SEPARATOR_PART));
 			}
 			firstGroup = false;
 
@@ -544,97 +559,21 @@ export class ToolbarPlugin implements Plugin {
 	// --- Button Creation ---
 
 	private createButton(item: ToolbarItem): ToolbarButton {
-		const btn: HTMLButtonElement = document.createElement('button');
-		btn.type = 'button';
-		btn.className = `notectl-toolbar-btn notectl-toolbar-btn--${item.id}`;
-		btn.setAttribute('aria-pressed', 'false');
-		btn.setAttribute('aria-label', item.label);
-		btn.setAttribute('data-toolbar-item', item.id);
-		btn.setAttribute('data-tooltip', item.tooltip ?? item.label);
-		btn.setAttribute('part', 'toolbar-button');
-
-		let comboLabelEl: HTMLSpanElement | null = null;
-
-		if (item.popupType === 'combobox') {
-			btn.setAttribute('role', 'combobox');
-			btn.setAttribute('aria-haspopup', 'listbox');
-			btn.setAttribute('aria-expanded', 'false');
-
-			const labelSpan: HTMLSpanElement = document.createElement('span');
-			labelSpan.className = 'notectl-toolbar-combobox__label';
-			const state: EditorState | undefined = this.context?.getState();
-			if (state) {
-				labelSpan.textContent = item.getLabel(state);
-			}
-			btn.appendChild(labelSpan);
-			comboLabelEl = labelSpan;
-
-			const arrowSpan: HTMLSpanElement = document.createElement('span');
-			arrowSpan.className = 'notectl-toolbar-combobox__arrow';
-			arrowSpan.setAttribute('aria-hidden', 'true');
-			arrowSpan.textContent = '\u25BE';
-			btn.appendChild(arrowSpan);
-		} else {
-			if (item.popupType) {
-				btn.setAttribute('aria-haspopup', 'true');
-				btn.setAttribute('aria-expanded', 'false');
-			}
-
-			const span: HTMLSpanElement = document.createElement('span');
-			span.className = 'notectl-toolbar-btn__icon';
-			span.innerHTML = item.icon;
-			btn.appendChild(span);
-		}
-
-		btn.addEventListener('mousedown', (e: MouseEvent) => {
-			e.preventDefault();
+		const control: ActionButton = new ActionButton(toButtonSpec(item), {
+			part: 'toolbar-button',
+			idAttribute: 'data-toolbar-item',
+			tooltip: this.tooltip ?? undefined,
+			onActivate: (button: HTMLButtonElement) => this.activateButton(button, item),
 		});
-		btn.addEventListener('click', () => {
-			this.activateButton(btn, item);
-		});
-
-		btn.addEventListener('mouseenter', () => this.tooltip?.show(btn));
-		btn.addEventListener('mouseleave', () => this.tooltip?.hide());
-		btn.addEventListener('focus', () => this.tooltip?.show(btn));
-		btn.addEventListener('blur', () => this.tooltip?.hide());
-
-		return { element: btn, item, comboLabelEl };
+		return { element: control.element, item, control };
 	}
 
 	// --- Button State Updates ---
 
 	private updateButtonStates(state: EditorState): void {
 		const actions = new Map(this.ui?.getActions().map((action) => [action.id, action]));
-		for (const btn of this.buttons) {
-			const action = actions.get(btn.item.id);
-			const active: boolean = action?.active ?? false;
-			const enabled: boolean = action?.enabled ?? false;
-			btn.element.setAttribute('aria-pressed', String(active));
-			btn.element.classList.toggle('notectl-toolbar-btn--active', active);
-			// Modifier part mirrors active state for ::part() targeting from outside the shadow root.
-			// Kept in sync with aria-pressed — never drift these apart.
-			btn.element.setAttribute(
-				'part',
-				active ? 'toolbar-button toolbar-button-active' : 'toolbar-button',
-			);
-			btn.element.disabled = !enabled;
-			if (!enabled) {
-				btn.element.setAttribute('aria-disabled', 'true');
-			} else {
-				btn.element.removeAttribute('aria-disabled');
-			}
-			if (btn.comboLabelEl && btn.item.popupType === 'combobox') {
-				btn.comboLabelEl.textContent = action?.value ?? '';
-			}
-			if (btn.item.getIcon) {
-				const newIcon: string = action?.icon ?? '';
-				const iconEl: HTMLSpanElement | null = btn.element.querySelector(
-					'.notectl-toolbar-btn__icon',
-				);
-				if (iconEl && iconEl.innerHTML !== newIcon) {
-					iconEl.innerHTML = newIcon;
-				}
-			}
+		for (const button of this.buttons) {
+			button.control.update(actions.get(button.item.id));
 		}
 		this.overflowController?.updateItemStates(state);
 	}
