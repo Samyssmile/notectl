@@ -14,7 +14,7 @@ import FORMULA_EDITOR_CSS from '../../plugins/formula/FormulaEditorStyles.css?in
 import VIDEO_POPUP_CSS from '../../plugins/video/VideoPopupStyles.css?inline';
 import BASE_CSS from './base.css?inline';
 import TABLE_CSS from './table.css?inline';
-import TOOLBAR_CSS from './toolbar.css?inline';
+import UI_CONTROLS_CSS from './ui-controls.css?inline';
 
 describe('Theming contract', () => {
 	describe('Three-tier cascade (component → global → fallback)', () => {
@@ -39,13 +39,13 @@ describe('Theming contract', () => {
 		});
 
 		it('toolbar button hover state cascades through component token', () => {
-			expect(TOOLBAR_CSS).toContain(
+			expect(UI_CONTROLS_CSS).toContain(
 				'var(--notectl-toolbar-button-hover-bg, var(--notectl-hover-bg))',
 			);
 		});
 
 		it('toolbar button active state cascades through component token', () => {
-			expect(TOOLBAR_CSS).toContain(
+			expect(UI_CONTROLS_CSS).toContain(
 				'var(--notectl-toolbar-button-active-bg, var(--notectl-active-bg))',
 			);
 		});
@@ -76,7 +76,7 @@ describe('Theming contract', () => {
 		it('toolbar active foreground cascades to the accent token, not the on-primary token', () => {
 			// Active toolbar buttons sit on a muted background, so their text must use
 			// the accent foreground; the on-primary foreground would be unreadable there.
-			expect(TOOLBAR_CSS).toContain(
+			expect(UI_CONTROLS_CSS).toContain(
 				'var(--notectl-toolbar-button-active-fg, var(--notectl-accent-fg))',
 			);
 		});

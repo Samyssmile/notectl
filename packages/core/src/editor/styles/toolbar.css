@@ -1,4 +1,4 @@
-/** Toolbar styles — buttons, separators, tooltips, popups, dropdowns. */
+/* Standard toolbar layout: container, groups and overflow. Shared controls live in ui-controls.css. */
 /* Toolbar */
 .notectl-plugin-container--top {
 	display: flex;
@@ -36,93 +36,6 @@
 
 .notectl-toolbar-group--overflow-hidden {
 	display: none;
-}
-
-.notectl-toolbar-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 32px;
-	height: 32px;
-	border: 1px solid transparent;
-	border-radius: 4px;
-	background: var(--notectl-toolbar-button-bg, transparent);
-	cursor: pointer;
-	color: var(--notectl-toolbar-button-fg, var(--notectl-fg));
-	font-size: 14px;
-	line-height: 1;
-	padding: 0;
-	flex-shrink: 0;
-	transition: background 0.1s, border-color 0.1s;
-}
-
-@media (hover: hover) {
-	.notectl-toolbar-btn:hover {
-		background: var(--notectl-toolbar-button-hover-bg, var(--notectl-hover-bg));
-		border-color: var(--notectl-border);
-	}
-}
-
-.notectl-toolbar-btn--active {
-	background: var(--notectl-toolbar-button-active-bg, var(--notectl-active-bg));
-	border-color: var(--notectl-primary-muted);
-	color: var(--notectl-toolbar-button-active-fg, var(--notectl-accent-fg));
-}
-
-.notectl-toolbar-btn:focus-visible {
-	box-shadow: 0 0 0 2px var(--notectl-focus-ring);
-	outline: none;
-}
-
-.notectl-toolbar-btn:disabled {
-	opacity: 0.4;
-	cursor: not-allowed;
-}
-
-@media (hover: hover) {
-	.notectl-toolbar-btn:disabled:hover {
-		background: transparent;
-		border-color: transparent;
-	}
-}
-
-.notectl-toolbar-btn__icon {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	pointer-events: none;
-}
-
-.notectl-toolbar-btn__icon svg {
-	display: block;
-	width: 18px;
-	height: 18px;
-	fill: currentColor;
-}
-
-/* Tooltip (rendered as fixed-position element in shadow root) */
-.notectl-toolbar-tooltip {
-	padding: 4px 8px;
-	border-radius: 4px;
-	background: var(--notectl-tooltip-bg);
-	color: var(--notectl-tooltip-fg);
-	font-size: 11px;
-	font-weight: 500;
-	white-space: nowrap;
-	pointer-events: none;
-	z-index: 10001;
-	line-height: 1.4;
-	letter-spacing: 0.01em;
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-.notectl-toolbar-separator {
-	display: inline-block;
-	width: 1px;
-	height: 20px;
-	background: var(--notectl-border);
-	margin: 0 4px;
-	vertical-align: middle;
 }
 
 /* Overflow behavior: flow mode — toolbar wraps to additional rows */
@@ -177,45 +90,4 @@
 .notectl-toolbar-overflow-btn:focus-visible {
 	box-shadow: 0 0 0 2px var(--notectl-focus-ring);
 	outline: none;
-}
-
-/* Combobox-style toolbar buttons (shared base for font, fontSize, heading, etc.) */
-.notectl-toolbar-btn[role="combobox"] {
-	width: auto;
-	padding: 0 8px;
-	gap: 4px;
-	border: 1px solid var(--notectl-border);
-	border-radius: 4px;
-	background: var(--notectl-toolbar-bg, var(--notectl-surface-raised));
-}
-
-@media (hover: hover) {
-	.notectl-toolbar-btn[role="combobox"]:hover {
-		background: var(--notectl-hover-bg);
-		border-color: var(--notectl-fg-muted);
-	}
-}
-
-.notectl-toolbar-btn[role="combobox"].notectl-toolbar-btn--active {
-	background: var(--notectl-toolbar-bg, var(--notectl-surface-raised));
-	border-color: var(--notectl-primary-muted);
-}
-
-.notectl-toolbar-combobox__label {
-	flex: 1;
-	font-size: 13px;
-	font-weight: 500;
-	color: var(--notectl-fg);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	text-align: start;
-	line-height: 30px;
-}
-
-.notectl-toolbar-combobox__arrow {
-	flex-shrink: 0;
-	font-size: 11px;
-	color: var(--notectl-fg-muted);
-	line-height: 30px;
 }

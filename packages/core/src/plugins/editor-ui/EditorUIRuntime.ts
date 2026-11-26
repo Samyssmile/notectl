@@ -1,4 +1,5 @@
 /** Editor-owned UI capabilities, independent of any toolbar renderer. */
+import UI_CONTROLS_CSS from '../../editor/styles/ui-controls.css?inline';
 import UI_POPUP_CSS from '../../editor/styles/ui-popup.css?inline';
 import { EditorInteraction } from '../../view/EditorInteraction.js';
 import { type SelectionView, measureSelection } from '../../view/SelectionGeometry.js';
@@ -60,7 +61,8 @@ export class EditorUIRuntime implements EditorUIService {
 			(error) => this.report(error),
 		);
 		this.unsubscribeRegistry = context.getToolbarRegistry().subscribe(() => this.refresh());
-		context.registerStyleSheet(UI_POPUP_CSS);
+		// One sheet for popups and the action controls every toolbar renders.
+		context.registerStyleSheet(`${UI_POPUP_CSS}\n${UI_CONTROLS_CSS}`);
 		context.registerService(EditorUIServiceKey, this);
 		context.registerService(PopupServiceKey, this.popups);
 		container.addEventListener('compositionstart', this.onComposition);
