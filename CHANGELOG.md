@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.0] - 2026-12-13
 
 ### Added
 
@@ -15,6 +15,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the standard toolbar. See [the example](examples/vanillajs/src/bubble-toolbar.ts).
 - Custom popups support centered placement, a configurable gap and optional outside-press
   dismissal. `EditorUIService.openAction()` accepts `parent` and `onClose` for nested dialogs.
+
+### Changed
+
+- `@notectl/core` now requires `dompurify` `^3.5.0`.
+
+### Fixed
+
+- **Keyboard navigation.** In a table cell, Escape dismisses the floating toolbar and preserves
+  the selection. A second press leaves the table. If the focused action becomes disabled,
+  focus moves to an available action or returns to the editor.
+- **Action dialogs.** Adding or removing another action keeps an open dialog anchored to its
+  button and preserves the form contents and the button's `aria-expanded` state.
+- **Visibility and placement.** The toolbar hides and reappears as the window or a surrounding
+  container resizes. It stays within the visible area when zoomed and clears the tallest
+  selected text on lines with mixed font sizes.
+- **Tooltips.** Each toolbar has its own accessible tooltip. The floating toolbar's tooltip
+  follows its button when the page scrolls.
+- **Popup cleanup.** Closing a popup releases its positioning rule so repeated selections
+  no longer accumulate unused CSS rules.
 
 ## [2.5.0] - 2026-11-17
 
