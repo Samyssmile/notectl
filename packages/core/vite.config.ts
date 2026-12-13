@@ -12,6 +12,7 @@ const pluginEntries: Record<string, string> = {
 	'plugins/text-formatting': resolve(__dirname, 'src/plugins/text-formatting/index.ts'),
 	'plugins/heading': resolve(__dirname, 'src/plugins/heading/index.ts'),
 	'plugins/toolbar': resolve(__dirname, 'src/plugins/toolbar/index.ts'),
+	'plugins/bubble-toolbar': resolve(__dirname, 'src/plugins/bubble-toolbar/index.ts'),
 	'plugins/shared': resolve(__dirname, 'src/plugins/shared/index.ts'),
 	'plugins/table': resolve(__dirname, 'src/plugins/table/index.ts'),
 	'plugins/image': resolve(__dirname, 'src/plugins/image/index.ts'),

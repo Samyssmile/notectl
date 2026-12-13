@@ -135,6 +135,7 @@ export class EditorUIRuntime implements EditorUIService {
 				anchor,
 				onClose: () => {
 					this.activeAction = null;
+					options.onClose?.();
 				},
 			});
 		} catch (error) {

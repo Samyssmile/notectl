@@ -276,6 +276,27 @@ const editor = await createEditor({
 
 Each inner array is one visible toolbar group.
 
+## Floating toolbar
+
+Register the optional [Bubble Toolbar](https://samyssmile.github.io/notectl/plugins/bubble-toolbar/)
+to format a selection in place. It works alone or alongside the fixed toolbar.
+
+```ts
+import { createEditor } from '@notectl/core';
+import { BubbleToolbarPlugin } from '@notectl/core/plugins/bubble-toolbar';
+import { LinkPlugin } from '@notectl/core/plugins/link';
+
+const editor = await createEditor({
+  plugins: [new LinkPlugin(), new BubbleToolbarPlugin()],
+});
+document.body.append(editor);
+await editor.whenReady();
+editor.setText('Select a few words to show the toolbar.');
+```
+
+Press **Alt+F10** to enter the bubble and **Escape** to dismiss it.
+See the [example with both layouts](examples/vanillajs/src/bubble-toolbar.ts).
+
 ## Read and write content
 
 ```ts

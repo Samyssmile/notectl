@@ -5,6 +5,8 @@ description: The toolbar UI renderer with support for buttons, dropdowns, grid p
 
 The `ToolbarPlugin` renders the editor toolbar UI. It is **automatically created** when you use the `toolbar` configuration option — you don't need to instantiate it manually.
 
+For floating controls that appear when you select text, see the [Bubble Toolbar plugin](/notectl/plugins/bubble-toolbar/). Both toolbars can share the same actions.
+
 ![Full toolbar](../../../assets/screenshots/toolbar-full.png)
 
 ## Automatic Setup

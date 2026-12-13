@@ -76,6 +76,10 @@
 			"types": "./dist/plugins/toolbar/index.d.ts",
 			"import": "./dist/plugins/toolbar.mjs"
 		},
+		"./plugins/bubble-toolbar": {
+			"types": "./dist/plugins/bubble-toolbar/index.d.ts",
+			"import": "./dist/plugins/bubble-toolbar.mjs"
+		},
 		"./plugins/shared": {
 			"types": "./dist/plugins/shared/index.d.ts",
 			"import": "./dist/plugins/shared.mjs"

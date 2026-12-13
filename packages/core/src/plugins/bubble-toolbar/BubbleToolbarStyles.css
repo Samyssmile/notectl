@@ -1,0 +1,47 @@
+/* Bubble toolbar: the floating formatting toolbar next to the text selection (#288).
+   Buttons share the standard toolbar's controls and their --notectl-toolbar-button-* tokens. */
+.notectl-bubble-toolbar-popup {
+	/* The popup is a manual popover; these reset the user agent's popover box. */
+	padding: 0;
+	box-sizing: border-box;
+	max-width: calc(100vw - 8px);
+	overflow: visible;
+	border: 1px solid var(--notectl-bubble-toolbar-border, var(--notectl-border, #d0d7de));
+	border-radius: 6px;
+	background: var(--notectl-bubble-toolbar-bg, var(--notectl-surface-overlay, #ffffff));
+	color: var(--notectl-fg, #1f2328);
+	box-shadow: var(
+		--notectl-bubble-toolbar-shadow,
+		0 4px 12px var(--notectl-shadow, rgba(0, 0, 0, 0.15))
+	);
+}
+
+.notectl-bubble-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 4px;
+	overflow-x: auto;
+	scroll-padding-inline: 4px;
+}
+
+.notectl-bubble-toolbar__group {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+}
+
+/* Comfortable touch targets (WCAG 2.5.5) where the primary pointer is coarse. */
+@media (pointer: coarse) {
+	.notectl-bubble-toolbar .notectl-toolbar-btn {
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+
+@media (forced-colors: active) {
+	.notectl-bubble-toolbar-popup {
+		border-color: CanvasText;
+	}
+}

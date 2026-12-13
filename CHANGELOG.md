@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Floating selection toolbar (#288).** Register `BubbleToolbarPlugin` from
+  `@notectl/core/plugins/bubble-toolbar` to format selected text with the mouse, touch or
+  keyboard. Choose action groups and a visibility predicate. The plugin works with or without
+  the standard toolbar. See [the example](examples/vanillajs/src/bubble-toolbar.ts).
+- Custom popups support centered placement, a configurable gap and optional outside-press
+  dismissal. `EditorUIService.openAction()` accepts `parent` and `onClose` for nested dialogs.
+
 ## [2.5.0] - 2026-11-17
 
 ### Added

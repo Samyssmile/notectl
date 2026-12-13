@@ -30,7 +30,8 @@ const ENTRY_BUDGETS = [
 	// through the composition's edits, and commits follow a split into the new block.
 	// #288 bubble toolbar groundwork: measured 116.98 KB; shared action buttons, roving focus
 	// and per-instance top-layer tooltips, centered popup placement and the outside-press opt-out.
-	['Core', 'src/index.ts', 117],
+	// #288: sharing the controls and selection mapping splits two additional gzip chunks.
+	['Core', 'src/index.ts', 118],
 	['UI contracts', 'src/ui.ts', 0.5],
 	['Presets (minimal)', 'src/presets/minimal.ts', 5],
 	['Presets (full)', 'src/presets/full.ts', 140],
@@ -49,6 +50,7 @@ const ENTRY_BUDGETS = [
 	['Plugin: Text Formatting', 'src/plugins/text-formatting/index.ts', 1],
 	['Plugin: Heading', 'src/plugins/heading/index.ts', 4],
 	['Plugin: Toolbar', 'src/plugins/toolbar/index.ts', 1],
+	['Plugin: Bubble Toolbar', 'src/plugins/bubble-toolbar/index.ts', 5.5],
 	['Plugin: Shared', 'src/plugins/shared/index.ts', 6.5],
 	['Plugin: Image', 'src/plugins/image/index.ts', 8],
 	['Plugin: Formula', 'src/plugins/formula/index.ts', 22],
@@ -189,6 +191,12 @@ async function main() {
 	const coreEntry = entriesBySource.get('src/index.ts');
 	if (!coreEntry) throw new Error('Missing bundle entry for src/index.ts.');
 	const coreFiles = collectStaticClosure(coreEntry.file, chunksByFile);
+	for (const file of coreFiles) {
+		const code = await readFile(resolve(DIST_DIR, file), 'utf8');
+		if (code.includes('notectl-bubble-toolbar')) {
+			throw new Error(`The opt-in bubble toolbar leaked into the core entry via ${file}.`);
+		}
+	}
 	const allEntryFiles = new Set();
 	let passed = true;
 

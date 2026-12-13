@@ -93,6 +93,7 @@ export default defineConfig({
 						{ label: 'Print', slug: 'plugins/print' },
 						{ label: 'Smart Paste', slug: 'plugins/smart-paste' },
 						{ label: 'Toolbar', slug: 'plugins/toolbar' },
+						{ label: 'Bubble Toolbar', slug: 'plugins/bubble-toolbar' },
 						{ label: 'Text Direction', slug: 'plugins/text-direction' },
 						{ label: 'Bidi Isolation', slug: 'plugins/bidi-isolation' },
 						{ label: 'Text Direction Auto', slug: 'plugins/text-direction-auto' },

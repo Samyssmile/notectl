@@ -424,7 +424,7 @@ otherwise the caret will reset on round-trip.
 
 ## 10. Angular Integration Rules (`packages/angular`)
 
-### Editor UI services (#288 foundation)
+### Editor UI services and bubble toolbar (#288)
 
 The editor owns `EditorUIServiceKey` and `PopupServiceKey` independently of `ToolbarPlugin`.
 Public contracts are exported through `@notectl/core/ui`; this entry imports no feature renderer
@@ -452,11 +452,15 @@ container feature handlers run before default Escape dismissal and can prevent i
 their own focus target.
 Popup styles are shared separately from standard-toolbar layout styles.
 
-This deliberately makes the shared UI service available in every initialized editor, including
-those without a toolbar. The initial implementation adds approximately 5 KB gzip to the core
-graph; the core budget is 115.5 KB, and the marginal public UI contract entry has a 0.5 KB budget.
-No bubble visibility policy or theme preset is included. The contracts and runnable, typechecked
-plugin/external/Angular examples are described in `guides/custom-editor-ui`.
+The shared services are available in every initialized editor. The optional
+`@notectl/core/plugins/bubble-toolbar` entry owns selection visibility, dismissal and
+placement. It shares action buttons, keyboard navigation and tooltips with the fixed toolbar.
+The bubble opens a passive popup with a live rectangle. Its action dialogs use that popup as
+their parent so they close together without affecting independent controls. Feature plugins
+continue to own the commands, popup renderers and translations.
+
+The bundle check keeps the bubble renderer out of the core graph and budgets each entry
+separately. See `plugins/bubble-toolbar` and `guides/custom-editor-ui` for runnable examples.
 
 - The Angular package is an adapter layer, not a second editor engine.
 - `NotectlEditorComponent` proxies the Web Component API; no duplication of core logic.

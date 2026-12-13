@@ -36,7 +36,7 @@ export async function openStrictCSPPage(page: Page, startScript: string): Promis
 		const pathname: string = new URL(route.request().url()).pathname;
 		if (pathname === '/') {
 			await route.fulfill({
-				contentType: 'text/html',
+				contentType: 'text/html; charset=utf-8',
 				headers: { 'Content-Security-Policy': STRICT_CSP },
 				body: '<!doctype html><html><head><title>Strict CSP</title></head><body><script src="/purify.js"></script><script src="/library.js"></script><script src="/start.js"></script></body></html>',
 			});
@@ -47,7 +47,7 @@ export async function openStrictCSPPage(page: Page, startScript: string): Promis
 			await route.abort();
 			return;
 		}
-		await route.fulfill({ contentType: 'text/javascript', body });
+		await route.fulfill({ contentType: 'text/javascript; charset=utf-8', body });
 	});
 	await page.goto('https://notectl.test/');
 	return violations;

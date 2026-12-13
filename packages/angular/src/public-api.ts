@@ -62,6 +62,10 @@ export type { ContentCSSResult, ContentHTMLOptions } from '@notectl/core/html';
 
 // Plugin config types (from sub-path exports)
 export type { TextFormattingConfig } from '@notectl/core/plugins/text-formatting';
+export type {
+	BubbleToolbarConfig,
+	BubbleToolbarLocale,
+} from '@notectl/core/plugins/bubble-toolbar';
 export type { FontDefinition } from '@notectl/core/plugins/font';
 
 // Starter fonts
@@ -92,6 +96,7 @@ export { HardBreakPlugin } from '@notectl/core/plugins/hard-break';
 export { PrintPlugin } from '@notectl/core/plugins/print';
 export { SmartPastePlugin } from '@notectl/core/plugins/smart-paste';
 export { ToolbarPlugin } from '@notectl/core/plugins/toolbar';
+export { BubbleToolbarPlugin } from '@notectl/core/plugins/bubble-toolbar';
 export { TextDirectionPlugin } from '@notectl/core/plugins/text-direction';
 export { BidiIsolationPlugin } from '@notectl/core/plugins/bidi-isolation';
 export { TextDirectionAutoPlugin } from '@notectl/core/plugins/text-direction-auto';

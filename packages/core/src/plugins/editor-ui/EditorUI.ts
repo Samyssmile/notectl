@@ -20,6 +20,10 @@ export interface EditorAction {
 export interface ActionPopupOptions {
 	/** Defaults to a live selection anchor. */
 	readonly anchor?: PopupConfig['anchor'];
+	/** Closing this popup also closes the action, without restoring focus to a removed trigger. */
+	readonly parent?: PopupHandle;
+	/** Called once after the action closes, including dismissal through its parent. */
+	readonly onClose?: () => void;
 	readonly restoreFocusTo?: HTMLElement;
 	/** Optional control whose aria-expanded state follows the popup. */
 	readonly trigger?: HTMLElement;

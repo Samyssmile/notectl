@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Bubble toolbar · notectl</title>
+		<link rel="stylesheet" href="/src/custom-ui.css" />
+	</head>
+	<body>
+		<main>
+			<h1>Bubble toolbar</h1>
+			<p>
+				Select text to show formatting options. Press <kbd>Alt</kbd> + <kbd>F10</kbd> to
+				reach the buttons, use the arrow keys to move and <kbd>Escape</kbd> to dismiss.
+			</p>
+			<section aria-labelledby="selection-title">
+				<h2 id="selection-title">Format a selection</h2>
+				<div id="selection"></div>
+			</section>
+			<section aria-labelledby="combined-title">
+				<h2 id="combined-title">Alongside a fixed toolbar</h2>
+				<p>The bubble below shares four of the fixed toolbar’s actions.</p>
+				<div id="combined"></div>
+			</section>
+		</main>
+		<script type="module" src="/src/bubble-toolbar.ts"></script>
+	</body>
+</html>

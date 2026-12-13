@@ -9,6 +9,10 @@ main {
 section {
 	margin-block: 2rem;
 }
+#selection notectl-editor,
+#combined notectl-editor {
+	--notectl-content-min-height: 9rem;
+}
 #scroll-container {
 	max-height: 180px;
 	overflow: auto;

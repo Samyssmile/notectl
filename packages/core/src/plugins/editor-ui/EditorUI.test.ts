@@ -136,6 +136,30 @@ describe('public editor UI service without a standard toolbar', () => {
 		}
 	});
 
+	it('closes an action with its parent and leaves independent popups alone', async () => {
+		const editor = await setup([new LinkPlugin()]);
+		const ui = editor.getService(EditorUIServiceKey);
+		const popups = editor.getService(PopupServiceKey);
+		if (!ui || !popups) throw new Error('Missing UI services');
+		const anchor = new DOMRect(10, 10, 20, 20);
+		const trigger = document.createElement('button');
+		const parent = popups.open({ anchor, content: (el) => el.append(trigger) });
+		const other = popups.open({ anchor, content() {} });
+		const onClose = vi.fn();
+		const action = ui.openAction('link', { parent, anchor: trigger, trigger, onClose });
+		expect(action?.getElement().isConnected).toBe(true);
+		expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+		parent.close();
+		action?.close();
+
+		expect(action?.getElement().isConnected).toBe(false);
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+		expect(ui.isPopupOpen()).toBe(false);
+		expect(onClose).toHaveBeenCalledOnce();
+		expect(other.getElement().isConnected).toBe(true);
+	});
+
 	it('renders dropdown commands and closes popups when their action is removed', async () => {
 		let ctx: PluginContext | undefined;
 		const run = vi.fn(() => true);

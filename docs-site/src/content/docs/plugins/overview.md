@@ -5,7 +5,7 @@ description: All built-in plugins available in notectl with their capabilities a
 
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-notectl ships with **28 built-in plugins**. Every editor feature — from bold text to tables — is implemented as a plugin. You can use all of them, a subset, or build your own.
+notectl ships with **29 built-in plugins**. Every editor feature — from bold text to tables — is implemented as a plugin. You can use all of them, a subset, or build your own.
 
 ![Editor with full plugin set](../../../assets/screenshots/editor-formatted.png)
 
@@ -35,6 +35,7 @@ notectl ships with **28 built-in plugins**. Every editor feature — from bold t
 | [HardBreakPlugin](/notectl/plugins/hard-break/) | `hard-break` | Line breaks within a block | `Shift+Enter` |
 | [PrintPlugin](/notectl/plugins/print/) | `print` | Print with clean output and HTML export | `Ctrl+P` |
 | [ToolbarPlugin](/notectl/plugins/toolbar/) | `toolbar` | Toolbar UI (auto-created) | - |
+| [BubbleToolbarPlugin](/notectl/plugins/bubble-toolbar/) | `bubble-toolbar` | Floating formatting controls for selected text | `Alt+F10`, `Escape` |
 | [CaretNavigationPlugin](/notectl/plugins/caret-navigation/) | `caret-navigation` | Platform-aware keyboard navigation keymaps | Arrow keys, word/line/document movement |
 | [TextDirectionPlugin](/notectl/plugins/text-direction/) | `text-direction` | Block-level RTL/LTR direction with toolbar dropdown | `Ctrl+Shift+D` |
 | [BidiIsolationPlugin](/notectl/plugins/bidi-isolation/) | `bidi-isolation` | Inline bidi isolation via `<bdi>` mark for mixed-direction text | `Ctrl+Shift+B` |

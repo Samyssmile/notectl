@@ -6,7 +6,7 @@ description: Render existing actions, observe selection geometry, and open ancho
 Use `@notectl/core/ui` to build your own editor controls. The same service works in a plugin,
 in ordinary page elements, and in Angular. It is available without `ToolbarPlugin`.
 This API supplies actions, focus helpers and geometry; your application decides placement and visibility.
-It does not provide a bubble toolbar preset.
+For a ready-made floating toolbar, use [BubbleToolbarPlugin](/notectl/plugins/bubble-toolbar/).
 
 ## Connect an external interface
 
@@ -89,6 +89,8 @@ or `null` when unavailable. `trigger` tracks `aria-expanded`; `anchor` may inste
 element or viewport rectangle. With no explicit anchor, the popup follows the model selection.
 An unmeasurable selection prevents opening and closes an already anchored popup.
 Removing/disabling the action also closes its popup.
+If the trigger belongs to another popup, pass that popup's handle as `parent` to `openAction`.
+Closing the parent will dismiss the action too. Use `onClose` to clear the action handle.
 
 ## Selection and viewport geometry
 
@@ -174,6 +176,9 @@ The shared manager handles viewport collisions, scrolling, resizing, Escape and 
 callbacks. Escape normally restores `restoreFocusTo`; a feature renderer can explicitly override
 this through `PopupCloseOptions`. For example, the link form returns to the editor when cancelled.
 Outside presses dismiss without stealing focus from the clicked control. Destroy never restores focus.
+For a centered popup, set `position` to `'above-center'` or `'below-center'`. Both flip when
+space runs out. The optional `offset` sets the gap in CSS pixels. Use `dismissOnOutsidePress: false`
+only when your own interaction logic decides when to hide the popup.
 
 ## Use the same API in a plugin
 
@@ -184,8 +189,8 @@ shown above, and release them in `destroy()`.
 
 The complete, typechecked [`TechnicalUIPlugin` example](https://github.com/Samyssmile/notectl/blob/main/examples/vanillajs/src/CustomUIControls.ts)
 shares its renderer with the external controls. Run `pnpm --filter examples-vanillajs dev` and
-open `/custom-ui.html` to inspect actions, a popup and selection geometry. It implements no
-automatic bubble visibility or floating toolbar theme.
+open `/custom-ui.html` to inspect actions, a popup and selection geometry. Open
+`/bubble-toolbar.html` to see the same services drive a floating toolbar.
 
 ## Angular
 

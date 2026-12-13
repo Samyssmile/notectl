@@ -86,6 +86,7 @@ export class ToolbarPopupController {
 		context: PluginContext,
 		options: {
 			readonly anchor: PopupConfig['anchor'];
+			readonly parent?: PopupHandle;
 			readonly restoreFocusTo?: HTMLElement;
 			readonly trigger?: HTMLElement;
 			readonly onClose?: () => void;
@@ -101,6 +102,7 @@ export class ToolbarPopupController {
 
 		const handle = this.popupManager.open({
 			anchor: options.anchor,
+			parent: options.parent,
 			className: 'notectl-toolbar-popup',
 			referenceNode: context.getContainer(),
 			restoreFocusTo: options.restoreFocusTo ?? button ?? context.getContainer(),

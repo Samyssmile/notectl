@@ -45,6 +45,7 @@ const CROSS_BROWSER_SPEC_NAMES: readonly string[] = [
 	'dom-move',
 	'accessibility',
 	'toolbar-keyboard-access',
+	'bubble-toolbar',
 	'link',
 	'style-delivery',
 	'custom-ui',

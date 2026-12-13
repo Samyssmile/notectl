@@ -652,6 +652,19 @@ const MARKDOWN_SAMPLE: string = [
 
 // ── Test Suite ─────────────────────────────────────────────────
 
+test('bubble-toolbar', async ({ page }) => {
+	await page.goto('/bubble-toolbar.html');
+	const editor = page.locator('#selection notectl-editor');
+	await editor.locator('p').nth(1).waitFor();
+	await editor.locator('[part="content"]').focus();
+	await page.keyboard.press('ControlOrMeta+Home');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Home');
+	await page.keyboard.press('Shift+End');
+	await editor.locator('[part="bubble-toolbar"]').waitFor();
+	await editor.screenshot({ path: `${DIR}/bubble-toolbar.png`, animations: 'disabled' });
+});
+
 test.describe('Documentation screenshots', () => {
 	test.beforeEach(async ({ page }) => {
 		counter = 0;
