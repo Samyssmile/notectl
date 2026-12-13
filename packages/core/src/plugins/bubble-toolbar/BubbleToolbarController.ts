@@ -21,7 +21,7 @@ import type {
 	SelectionView,
 	ViewportRect,
 } from '../editor-ui/index.js';
-import { getDeepActiveHTMLElement } from '../shared/PopupPositioning.js';
+import { getDeepActiveHTMLElement, visibleViewport } from '../shared/PopupPositioning.js';
 import { formatShortcut } from '../shared/ShortcutFormatting.js';
 import { ToolbarTooltip } from '../shared/ToolbarTooltip.js';
 import { BubbleInteractionTracker, type InteractionListener } from './BubbleInteractionTracker.js';
@@ -29,7 +29,6 @@ import {
 	type BubblePlacement,
 	type InputModality,
 	intersects,
-	makeRect,
 	placeBubble,
 } from './BubblePlacement.js';
 import { BubbleSurface } from './BubbleSurface.js';
@@ -265,6 +264,7 @@ export class BubbleToolbarController implements InteractionListener {
 	private show(placement: BubblePlacement): void {
 		this.view.setDirection(isRtlContext(this.options.content));
 		this.surface.show(placement, this.focus === 'content');
+		this.tooltip.updatePosition();
 		if (this.surface.isOpen()) this.announceOnce();
 	}
 
@@ -278,7 +278,7 @@ export class BubbleToolbarController implements InteractionListener {
 
 	/** A top-layer popup escapes clipping. Its selected line must still be in view. */
 	private lineVisible(line: ViewportRect): boolean {
-		if (!intersects(line, makeRect(0, 0, window.innerWidth, window.innerHeight))) return false;
+		if (!intersects(line, visibleViewport())) return false;
 		let node: Node | null = this.options.content;
 		while (node) {
 			if (node instanceof Element) {

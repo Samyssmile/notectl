@@ -129,6 +129,20 @@ describe('PopupPositioning', () => {
 
 		afterEach(() => {
 			vi.restoreAllMocks();
+			vi.unstubAllGlobals();
+		});
+
+		it('flips and clamps against all four edges of a panned visual viewport', () => {
+			const popup = sizedPopup();
+			vi.stubGlobal('visualViewport', { offsetLeft: 120, offsetTop: 80, width: 300, height: 200 });
+
+			positionPopup(popup, new DOMRect(120, 90, 20, 20), { position: 'above-center' });
+			expect(popup.style.left).toBe('124px');
+			expect(popup.style.top).toBe('112px');
+
+			positionPopup(popup, new DOMRect(400, 250, 20, 20), { position: 'below-center' });
+			expect(popup.style.left).toBe('316px');
+			expect(popup.style.top).toBe('208px');
 		});
 
 		it('centers below the anchor with the offset', () => {
@@ -311,6 +325,21 @@ describe('PopupPositioning', () => {
 			expect(popup.style.left).toBe('auto');
 
 			popup.remove();
+		});
+
+		it('keeps the right edge of an oversized RTL popup visible when zoomed', () => {
+			vi.stubGlobal('visualViewport', { offsetLeft: 120, offsetTop: 80, width: 300, height: 200 });
+			try {
+				const popup = createAsymmetricPopup(30, 60, 10, 400, 40);
+				positionPopup(popup, new DOMRect(350, 240, 40, 20), {
+					position: 'below-start',
+					isRtl: true,
+				});
+				expect(popup.style.right).toBe(`${window.innerWidth - 416 - 60}px`);
+				expect(popup.style.top).toBe('188px');
+			} finally {
+				vi.unstubAllGlobals();
+			}
 		});
 	});
 

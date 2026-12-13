@@ -78,162 +78,83 @@ export function measureContainingBlockOffset(popup: HTMLElement): ContainingBloc
 
 // --- Positioning ---
 
-/**
- * Positions a popup element relative to the given anchor rectangle.
- * Uses fixed positioning and clamps to the viewport edges.
- * Automatically compensates for ancestors that create a new containing
- * block (e.g. `transform`, `will-change: transform`).
- */
+/** Visible bounds in the same CSS pixel coordinates as getBoundingClientRect(). */
+export function visibleViewport(): ViewportRect {
+	const view: VisualViewport | null = window.visualViewport;
+	return view
+		? new DOMRect(view.offsetLeft, view.offsetTop, view.width, view.height)
+		: new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+}
+
+/** Positions a popup relative to its anchor, accounting for zoom and transformed ancestors. */
 export function positionPopup(
 	popup: HTMLElement,
 	anchor: ViewportRect,
 	options: PositionOptions,
 ): void {
-	const offset: number = options.offset ?? DEFAULT_OFFSET;
-	const vpWidth: number = window.innerWidth;
-	const vpHeight: number = window.innerHeight;
+	const { position, offset = DEFAULT_OFFSET, isRtl = false } = options;
+	const viewport: ViewportRect = visibleViewport();
 
-	// Apply fixed positioning first so offsetWidth/offsetHeight reflect
-	// shrink-to-fit sizing rather than normal-flow block width.
-	setStyleProperties(popup, { position: 'fixed', zIndex: Z_INDEX });
-
-	// Detect containing-block offset caused by ancestor transforms etc.
+	// Use fixed sizing before measuring. CSS viewport units still refer to the layout
+	// viewport when pinch zoom reduces the space available to scrollable controls.
+	setStyleProperties(popup, {
+		position: 'fixed',
+		zIndex: Z_INDEX,
+		'--notectl-viewport-width': `${viewport.width}px`,
+	});
 	const cbOffset: ContainingBlockOffset = measureContainingBlockOffset(popup);
+	const width: number = popup.offsetWidth;
+	const height: number = popup.offsetHeight;
+	const above: number = anchor.top - height - offset;
+	const below: number = anchor.bottom + offset;
+	const fitsAbove: boolean = above >= viewport.top + POPUP_MIN_MARGIN;
+	const fitsBelow: boolean = below + height <= viewport.bottom - POPUP_MIN_MARGIN;
+	let top: number;
+	let left: number;
+	let alignRight = false;
 
-	const popupWidth: number = popup.offsetWidth;
-	const popupHeight: number = popup.offsetHeight;
-
-	const styles: Record<string, string> = {};
-
-	switch (options.position) {
-		case 'below-start': {
-			let top: number = anchor.bottom + offset;
-
-			if (options.isRtl) {
-				// RTL: anchor to physical right edge (visual start)
-				let right: number = vpWidth - anchor.right;
-				if (right + popupWidth > vpWidth - POPUP_MIN_MARGIN) {
-					right = vpWidth - popupWidth - POPUP_MIN_MARGIN;
-				}
-				if (top + popupHeight > vpHeight - POPUP_MIN_MARGIN) {
-					top = anchor.top - popupHeight - offset;
-				}
-				if (right < POPUP_MIN_MARGIN) right = POPUP_MIN_MARGIN;
-				if (top < POPUP_MIN_MARGIN) top = POPUP_MIN_MARGIN;
-				styles.top = `${top - cbOffset.y}px`;
-				styles.right = `${right - cbOffset.rightX}px`;
-				styles.left = 'auto';
-			} else {
-				let left: number = anchor.left;
-				if (left + popupWidth > vpWidth - POPUP_MIN_MARGIN) {
-					left = vpWidth - popupWidth - POPUP_MIN_MARGIN;
-				}
-				if (top + popupHeight > vpHeight - POPUP_MIN_MARGIN) {
-					top = anchor.top - popupHeight - offset;
-				}
-				if (left < POPUP_MIN_MARGIN) left = POPUP_MIN_MARGIN;
-				if (top < POPUP_MIN_MARGIN) top = POPUP_MIN_MARGIN;
-				styles.top = `${top - cbOffset.y}px`;
-				styles.left = `${left - cbOffset.x}px`;
-				styles.right = 'auto';
-			}
+	switch (position) {
+		case 'below-start':
+		case 'below-end':
+			alignRight = position === 'below-start' ? isRtl : !isRtl;
+			left = alignRight ? anchor.right - width : anchor.left;
+			top = fitsBelow ? below : above;
 			break;
-		}
-		case 'below-end': {
-			let top: number = anchor.bottom + offset;
-
-			if (options.isRtl) {
-				// RTL: "end" = physical left edge
-				let left: number = anchor.left;
-				if (left + popupWidth > vpWidth - POPUP_MIN_MARGIN) {
-					left = vpWidth - popupWidth - POPUP_MIN_MARGIN;
-				}
-				if (top + popupHeight > vpHeight - POPUP_MIN_MARGIN) {
-					top = anchor.top - popupHeight - offset;
-				}
-				if (left < POPUP_MIN_MARGIN) left = POPUP_MIN_MARGIN;
-				if (top < POPUP_MIN_MARGIN) top = POPUP_MIN_MARGIN;
-				styles.top = `${top - cbOffset.y}px`;
-				styles.left = `${left - cbOffset.x}px`;
-				styles.right = 'auto';
-			} else {
-				// LTR: "end" = physical right edge
-				let right: number = vpWidth - anchor.right;
-				if (right + popupWidth > vpWidth - POPUP_MIN_MARGIN) {
-					right = vpWidth - popupWidth - POPUP_MIN_MARGIN;
-				}
-				if (top + popupHeight > vpHeight - POPUP_MIN_MARGIN) {
-					top = anchor.top - popupHeight - offset;
-				}
-				if (right < POPUP_MIN_MARGIN) right = POPUP_MIN_MARGIN;
-				if (top < POPUP_MIN_MARGIN) top = POPUP_MIN_MARGIN;
-				styles.top = `${top - cbOffset.y}px`;
-				styles.right = `${right - cbOffset.rightX}px`;
-				styles.left = 'auto';
-			}
-			break;
-		}
 		case 'right': {
-			let top: number = anchor.top;
-
-			if (options.isRtl) {
-				// RTL: open submenu to the physical left
-				let left: number = anchor.left - popupWidth - offset;
-				if (left < POPUP_MIN_MARGIN) {
-					left = anchor.right + offset;
-				}
-				if (top + popupHeight > vpHeight - POPUP_MIN_MARGIN) {
-					top = vpHeight - popupHeight - POPUP_MIN_MARGIN;
-				}
-				if (left < POPUP_MIN_MARGIN) left = POPUP_MIN_MARGIN;
-				if (top < POPUP_MIN_MARGIN) top = POPUP_MIN_MARGIN;
-				styles.top = `${top - cbOffset.y}px`;
-				styles.left = `${left - cbOffset.x}px`;
-				styles.right = 'auto';
-			} else {
-				let left: number = anchor.right + offset;
-				if (left + popupWidth > vpWidth - POPUP_MIN_MARGIN) {
-					left = anchor.left - popupWidth - offset;
-				}
-				if (top + popupHeight > vpHeight - POPUP_MIN_MARGIN) {
-					top = vpHeight - popupHeight - POPUP_MIN_MARGIN;
-				}
-				if (left < POPUP_MIN_MARGIN) left = POPUP_MIN_MARGIN;
-				if (top < POPUP_MIN_MARGIN) top = POPUP_MIN_MARGIN;
-				styles.top = `${top - cbOffset.y}px`;
-				styles.left = `${left - cbOffset.x}px`;
-				styles.right = 'auto';
-			}
+			const before: number = anchor.left - width - offset;
+			const after: number = anchor.right + offset;
+			const fitsBefore: boolean = before >= viewport.left + POPUP_MIN_MARGIN;
+			const fitsAfter: boolean = after + width <= viewport.right - POPUP_MIN_MARGIN;
+			const useBefore: boolean = isRtl ? fitsBefore : !fitsAfter;
+			left = useBefore ? before : after;
+			top = anchor.top;
 			break;
 		}
 		case 'above-center':
 		case 'below-center': {
-			const preferAbove: boolean = options.position === 'above-center';
-			const above: number = anchor.top - popupHeight - offset;
-			const below: number = anchor.bottom + offset;
-			const fitsAbove: boolean = above >= POPUP_MIN_MARGIN;
-			const fitsBelow: boolean = below + popupHeight <= vpHeight - POPUP_MIN_MARGIN;
-			const useAbove: boolean = preferAbove ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
-			const left: number = clampToViewport(
-				anchor.left + anchor.width / 2 - popupWidth / 2,
-				popupWidth,
-				vpWidth,
-			);
-			const top: number = clampToViewport(useAbove ? above : below, popupHeight, vpHeight);
-			styles.top = `${top - cbOffset.y}px`;
-			styles.left = `${left - cbOffset.x}px`;
-			styles.right = 'auto';
+			const useAbove: boolean =
+				position === 'above-center' ? fitsAbove || !fitsBelow : !fitsBelow && fitsAbove;
+			left = anchor.left + (anchor.width - width) / 2;
+			top = useAbove ? above : below;
 			break;
 		}
 	}
 
-	setStyleProperties(popup, styles);
+	const x: number = clampToViewport(left, width, viewport.left, viewport.right);
+	const y: number = clampToViewport(top, height, viewport.top, viewport.bottom);
+	// Keep the aligned edge visible even for oversized menus. CSS right insets
+	// still resolve from the layout viewport's right edge.
+	const right: number = Math.min(x + width, viewport.right - POPUP_MIN_MARGIN);
+	setStyleProperties(popup, {
+		top: `${y - cbOffset.y}px`,
+		left: alignRight ? 'auto' : `${x - cbOffset.x}px`,
+		right: alignRight ? `${window.innerWidth - right - cbOffset.rightX}px` : 'auto',
+	});
 }
 
 /** Keeps a popup edge inside the viewport margin; the start edge wins when the popup is larger. */
-function clampToViewport(start: number, size: number, viewport: number): number {
-	const max: number = viewport - size - POPUP_MIN_MARGIN;
-	return Math.max(POPUP_MIN_MARGIN, Math.min(start, max));
+function clampToViewport(start: number, size: number, min: number, max: number): number {
+	return Math.max(min + POPUP_MIN_MARGIN, Math.min(start, max - size - POPUP_MIN_MARGIN));
 }
 
 /**

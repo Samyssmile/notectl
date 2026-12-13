@@ -85,12 +85,30 @@ describe('BubbleToolbarView', () => {
 	it('rebuilds when actions appear and keeps focus on the same action', () => {
 		const view = makeView();
 		view.render([action('bold'), action('link')]);
-		view.getButton('link')?.focus();
+		const link = view.getButton('link');
+		link?.focus();
 
 		view.render([action('bold'), action('italic'), action('link')]);
 
 		expect(ids(view)).toEqual(['bold', 'italic', 'link']);
-		expect(document.activeElement).toBe(view.getButton('link'));
+		expect(view.getButton('link')).toBe(link);
+		expect(document.activeElement).toBe(link);
+		expect(link?.tabIndex).toBe(0);
+		expect(view.getButton('bold')?.tabIndex).toBe(-1);
+	});
+
+	it('moves focus to an enabled action or leaves when the last one disappears', () => {
+		const onLeave = vi.fn();
+		const view = makeView({ onLeave });
+		view.render([action('bold'), action('italic')]);
+		view.focus();
+
+		view.render([action('bold', { enabled: false }), action('italic')]);
+		expect(document.activeElement).toBe(view.getButton('italic'));
+		expect(onLeave).not.toHaveBeenCalled();
+
+		view.render([action('bold', { enabled: false })]);
+		expect(onLeave).toHaveBeenCalledOnce();
 	});
 
 	it('reports whether any shown action is enabled', () => {

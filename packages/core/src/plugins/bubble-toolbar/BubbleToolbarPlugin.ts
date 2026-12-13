@@ -43,17 +43,9 @@ export class BubbleToolbarPlugin implements Plugin {
 		);
 		this.context = context;
 		context.registerStyleSheet(BUBBLE_TOOLBAR_CSS);
-
-		// Each binding returns false while the bubble is hidden, so the standard
-		// toolbar's Alt+F10, the editor's Escape exit and LinkPlugin's Mod-K still run.
 		context.registerKeymap({
 			[BUBBLE_FOCUS_KEY]: () => this.controller?.handleFocusKey() ?? false,
-			Escape: () => this.controller?.handleEscape() ?? false,
 		});
-		context.registerKeymap(
-			{ 'Mod-K': () => this.controller?.handleLinkKey() ?? false },
-			{ priority: 'context' },
-		);
 	}
 
 	onReady(): void {
@@ -75,6 +67,17 @@ export class BubbleToolbarPlugin implements Plugin {
 			hasAnnouncement: () => context.hasAnnouncement(),
 		});
 		this.controller.start();
+
+		// Within a priority, later bindings run first. Register after all plugins' init
+		// so Escape reaches the visible bubble before table navigation in either order.
+		// Hidden bubbles return false and leave the underlying shortcuts available.
+		context.registerKeymap(
+			{
+				Escape: () => this.controller?.handleEscape() ?? false,
+				'Mod-K': () => this.controller?.handleLinkKey() ?? false,
+			},
+			{ priority: 'context' },
+		);
 	}
 
 	onStateChange(_oldState: EditorState, newState: EditorState, tr: Transaction): void {

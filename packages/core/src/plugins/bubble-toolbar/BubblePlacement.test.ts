@@ -89,6 +89,19 @@ describe('placeBubble', () => {
 		expect(result.line).toEqual(fragment(0, 70, 4));
 	});
 
+	it('includes large type alongside small type without using the enclosing block', () => {
+		const block = makeRect(0, 20, 600, 150);
+		const large = makeRect(30, 30, 300, 135);
+		const small = fragment(300, 340, 1);
+		const result = placeBubble(
+			geometry([block, large, small], makeRect(30, 30, 30, 135), caret(340, 1)),
+			'keyboard',
+		);
+
+		expect(result.line).toEqual(makeRect(30, 30, 340, 135));
+		expect(result.rect.bottom).toBe(135);
+	});
+
 	it('falls back to the caret when no fragment covers its line', () => {
 		const result = placeBubble(
 			geometry([fragment(50, 150, 1)], caret(50, 1), caret(10, 3)),

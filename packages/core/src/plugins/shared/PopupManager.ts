@@ -5,6 +5,7 @@
  */
 
 import { isRtlContext } from '../../platform/Platform.js';
+import { setStyleText } from '../../style/StyleRuntime.js';
 import type { ViewportRect } from '../../view/SelectionGeometry.js';
 import { consoleLogger } from '../Logger.js';
 import { ServiceKey } from '../Plugin.js';
@@ -296,6 +297,8 @@ export class PopupManager implements PopupServiceAPI {
 			clearTimeout(entry.listenerRegistrationTimer);
 			entry.listenerRegistrationTimer = null;
 		}
+		// Release the position token while the popup still belongs to its style root.
+		setStyleText(entry.element, '');
 		entry.element.remove();
 		if (entry.documentListenerAttached) {
 			document.removeEventListener('mousedown', entry.clickOutsideHandler);

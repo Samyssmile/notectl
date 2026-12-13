@@ -18,11 +18,11 @@ export class ToolbarRovingFocus {
 
 	constructor(private readonly getItems: () => readonly HTMLButtonElement[]) {}
 
-	/** Points the single tab stop at the first enabled item. */
-	reset(): void {
+	/** Keeps the preferred button if available, otherwise selects the first enabled item. */
+	reset(preferred?: HTMLButtonElement): void {
 		const items: readonly HTMLButtonElement[] = this.getItems();
-		const first: number = findFirstEnabled(items);
-		this.index = first >= 0 ? first : 0;
+		const index: number = preferred && !preferred.disabled ? items.indexOf(preferred) : -1;
+		this.index = index >= 0 ? index : findFirstEnabled(items);
 		applyRovingTabindex(items, this.index);
 	}
 

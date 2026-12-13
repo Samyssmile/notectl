@@ -6,16 +6,11 @@
  * toolbar, and it flips above its button when there is no room below.
  */
 
-import { setStyleProperties, setStyleProperty } from '../../style/StyleRuntime.js';
-import {
-	type ContainingBlockOffset,
-	measureContainingBlockOffset,
-	promoteToTopLayer,
-} from './PopupPositioning.js';
+import { setStyleProperty, setStyleText } from '../../style/StyleRuntime.js';
+import { appendToRoot, positionPopup, promoteToTopLayer } from './PopupPositioning.js';
 
 const TOOLTIP_DELAY_MS = 500;
 const TOOLTIP_GAP = 6;
-const VIEWPORT_MARGIN = 4;
 
 let tooltipCount = 0;
 
@@ -46,7 +41,10 @@ export class ToolbarTooltip {
 		this.target = button;
 		this.timer = setTimeout(() => {
 			this.timer = null;
-			if (this.isPopupActive()) return;
+			if (!button.isConnected || button.disabled || this.isPopupActive()) {
+				this.target = null;
+				return;
+			}
 			this.reveal(button, text);
 		}, TOOLTIP_DELAY_MS);
 	}
@@ -67,37 +65,32 @@ export class ToolbarTooltip {
 
 	destroy(): void {
 		this.hide();
+		setStyleText(this.element, '');
 		this.element.remove();
+	}
+
+	/** Follow the button without restarting a pending reveal or showing a hidden hint. */
+	updatePosition(): void {
+		const button: HTMLButtonElement | null = this.target;
+		if (!button || this.timer !== null) return;
+		if (!button.isConnected || button.disabled || this.isPopupActive()) {
+			this.hide();
+			return;
+		}
+		positionPopup(this.element, button.getBoundingClientRect(), {
+			position: 'below-center',
+			offset: TOOLTIP_GAP,
+		});
 	}
 
 	private reveal(button: HTMLButtonElement, text: string): void {
 		this.element.textContent = text;
 		setStyleProperty(this.element, 'display', '');
 
-		if (!this.element.isConnected) {
-			const root: Node = button.getRootNode();
-			(root instanceof ShadowRoot ? root : document.body).appendChild(this.element);
-		}
+		appendToRoot(this.element, button);
 		promoteToTopLayer(this.element);
 
 		button.setAttribute('aria-describedby', this.id);
-		this.position(button);
-	}
-
-	private position(button: HTMLButtonElement): void {
-		const rect: DOMRect = button.getBoundingClientRect();
-		setStyleProperty(this.element, 'position', 'fixed');
-		const offset: ContainingBlockOffset = measureContainingBlockOffset(this.element);
-
-		const height: number = this.element.offsetHeight;
-		const below: number = rect.bottom + TOOLTIP_GAP;
-		const fitsBelow: boolean = below + height <= window.innerHeight - VIEWPORT_MARGIN;
-		const top: number = fitsBelow ? below : rect.top - TOOLTIP_GAP - height;
-
-		setStyleProperties(this.element, {
-			top: `${top - offset.y}px`,
-			left: `${rect.left + rect.width / 2 - offset.x}px`,
-			transform: 'translateX(-50%)',
-		});
+		this.updatePosition();
 	}
 }

@@ -4,7 +4,7 @@
 	/* The popup is a manual popover; these reset the user agent's popover box. */
 	padding: 0;
 	box-sizing: border-box;
-	max-width: calc(100vw - 8px);
+	max-width: calc(var(--notectl-viewport-width, 100vw) - 8px);
 	overflow: visible;
 	border: 1px solid var(--notectl-bubble-toolbar-border, var(--notectl-border, #d0d7de));
 	border-radius: 6px;

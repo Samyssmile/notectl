@@ -7,6 +7,7 @@
 import { isRtlContext } from '../../platform/Platform.js';
 import type { EditorAction } from '../editor-ui/index.js';
 import { ActionButton, type ActionButtonTooltip, createSeparator } from '../shared/ActionButton.js';
+import { getDeepActiveHTMLElement } from '../shared/PopupPositioning.js';
 import { ToolbarRovingFocus } from '../shared/ToolbarRovingFocus.js';
 
 export interface BubbleToolbarViewOptions {
@@ -17,7 +18,7 @@ export interface BubbleToolbarViewOptions {
 	readonly onActivate: (action: EditorAction, button: HTMLButtonElement) => void;
 	/** Escape was pressed inside the bubble. */
 	readonly onEscape: () => void;
-	/** Tab or Shift+Tab was pressed inside the bubble. */
+	/** Tab, Shift+Tab or loss of the last available action returns focus to the editor. */
 	readonly onLeave: () => void;
 }
 
@@ -46,20 +47,31 @@ export class BubbleToolbarView {
 
 	/** Shows the configured actions; rebuilds only when the set of shown actions changes. */
 	render(actions: readonly EditorAction[]): void {
+		// Disabling or detaching the active button can synchronously blur it.
+		const active: HTMLElement | null = getDeepActiveHTMLElement(this.element);
+		const focused: ActionButton | undefined = this.buttons.find(
+			(button) => button.element === active,
+		);
 		this.actions = new Map(actions.map((action) => [action.id, action]));
 		const groups: readonly (readonly string[])[] = this.options.groups
 			.map((group) => group.filter((id) => this.actions.has(id)))
 			.filter((group) => group.length > 0);
 		const key: string = JSON.stringify(groups);
-		if (key !== this.renderedKey) {
+		const rebuild: boolean = key !== this.renderedKey;
+		if (rebuild) {
 			this.renderedKey = key;
 			this.rebuild(groups);
-			return;
 		}
 		for (const button of this.buttons) {
 			button.update(this.actions.get(button.id));
 		}
-		if (!this.buttons.some(({ element }) => element.tabIndex === 0 && !element.disabled)) {
+		if (focused && (rebuild || focused.element.disabled)) {
+			this.roving.reset(focused.element);
+			if (!this.roving.focus()) this.options.onLeave();
+		} else if (
+			rebuild ||
+			!this.buttons.some(({ element }) => element.tabIndex === 0 && !element.disabled)
+		) {
 			this.roving.reset();
 		}
 	}
@@ -84,9 +96,8 @@ export class BubbleToolbarView {
 	}
 
 	private rebuild(groups: readonly (readonly string[])[]): void {
-		const focusedId: string | undefined = this.buttons.find(
-			(button) => button.element === activeElementOf(this.element),
-		)?.id;
+		// A live dialog holds its actual trigger as anchor and focus target.
+		const previous: ActionButton[] = this.buttons;
 		this.element.replaceChildren();
 		this.buttons = [];
 
@@ -98,21 +109,22 @@ export class BubbleToolbarView {
 			for (const id of group) {
 				const action: EditorAction | undefined = this.actions.get(id);
 				if (!action) continue;
-				const button: ActionButton = new ActionButton(action, {
-					part: 'bubble-toolbar-button',
-					idAttribute: 'data-bubble-toolbar-item',
-					tooltip: this.options.tooltip,
-					onActivate: (element: HTMLButtonElement) => this.activate(id, element),
-				});
-				button.update(action);
+				const match: number = previous.findIndex((button) => button.id === id);
+				const existing: ActionButton | undefined =
+					match < 0 ? undefined : previous.splice(match, 1)[0];
+				const button: ActionButton =
+					existing ??
+					new ActionButton(action, {
+						part: 'bubble-toolbar-button',
+						idAttribute: 'data-bubble-toolbar-item',
+						tooltip: this.options.tooltip,
+						onActivate: (element: HTMLButtonElement) => this.activate(id, element),
+					});
 				wrapper.appendChild(button.element);
 				this.buttons.push(button);
 			}
 			this.element.appendChild(wrapper);
 		});
-
-		this.roving.reset();
-		if (focusedId) this.getButton(focusedId)?.focus();
 	}
 
 	private activate(id: string, element: HTMLButtonElement): void {
@@ -134,15 +146,8 @@ export class BubbleToolbarView {
 			this.options.onLeave();
 			return;
 		}
-		this.roving.handleKeydown(event, activeElementOf(this.element), () =>
+		this.roving.handleKeydown(event, getDeepActiveHTMLElement(this.element), () =>
 			isRtlContext(this.element),
 		);
 	}
-}
-
-function activeElementOf(element: HTMLElement): Element | null {
-	const root: Node = element.getRootNode();
-	return root instanceof ShadowRoot || root instanceof Document
-		? root.activeElement
-		: document.activeElement;
 }

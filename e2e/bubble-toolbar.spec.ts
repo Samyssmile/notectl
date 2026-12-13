@@ -214,3 +214,202 @@ test('pauses during composition and suppresses inline actions in code blocks', a
 		.toContain('Platform');
 	await expect(editor.locator(BUBBLE)).toHaveCount(0);
 });
+
+async function mountDynamicEditor(page: Page): Promise<Locator> {
+	await page.evaluate(async () => {
+		const path = '/node_modules/@notectl/core/dist/full.mjs';
+		const core: typeof import('../packages/core/src/full.js') = await import(path);
+		const editor = await core.createEditor({
+			plugins: [
+				new core.BubbleToolbarPlugin({ groups: [['once', 'bold', 'italic'], ['link']] }),
+				new core.TablePlugin(),
+				new core.LinkPlugin(),
+				{
+					id: 'dynamic-actions',
+					name: 'Dynamic actions',
+					init(context) {
+						context.registerToolbarItem({
+							id: 'once',
+							label: 'Make bold',
+							icon: 'B',
+							group: 'format',
+							command: 'toggleBold',
+							isEnabled: (state) => !core.isMarkActive(state, core.markType('bold')),
+						});
+						context.registerCommand('removeItalic', () => {
+							context.getToolbarRegistry().removeToolbarItem('italic');
+							return true;
+						});
+					},
+				},
+			],
+		});
+		editor.id = 'dynamic';
+		document.body.prepend(editor);
+		await editor.whenReady();
+		editor.setText('Test selection');
+	});
+	return page.locator('#dynamic');
+}
+
+test('Escape dismisses the bubble before leaving a table cell', async ({ page }) => {
+	const editor = await mountDynamicEditor(page);
+	await editor.evaluate((el: NotectlEditor) =>
+		el.setContentHTML('<table><tbody><tr><td>Cell</td></tr></tbody></table><p>After</p>'),
+	);
+	await editor.locator('td').click();
+	await page.keyboard.press('Home');
+	await page.keyboard.press('Shift+End');
+	await expect(editor.locator(BUBBLE)).toBeVisible();
+	const selection = () => editor.evaluate((el: NotectlEditor) => el.getState().selection);
+	const before = await selection();
+	await page.keyboard.press('Escape');
+	await expect(editor.locator(BUBBLE)).toHaveCount(0);
+	expect(await selection()).toEqual(before);
+	await page.keyboard.press('Escape');
+	const after = await editor.locator('p').last().getAttribute('data-block-id');
+	expect(await selection()).toMatchObject({ head: { blockId: after, offset: 0 } });
+});
+
+test('keeps keyboard focus when a command disables its own button', async ({ page }) => {
+	const editor = await mountDynamicEditor(page);
+	await selectStart(page, editor);
+	await page.keyboard.press('Alt+F10');
+	await expect(button(editor, 'once')).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(button(editor, 'bold')).toBeFocused();
+	await expect(button(editor, 'once')).toBeDisabled();
+	await expect(editor.locator('strong')).toHaveText('Tes');
+});
+
+test('keeps the active link dialog anchored when another action disappears', async ({ page }) => {
+	const editor = await mountDynamicEditor(page);
+	await selectStart(page, editor);
+	await button(editor, 'link').click();
+	const url = editor.locator('input[type="url"]');
+	await expect(url).toBeFocused();
+	await url.fill('/example');
+	await editor.evaluate((el: NotectlEditor) => el.executeCommand('removeItalic'));
+	await expect(button(editor, 'italic')).toHaveCount(0);
+	await expect(button(editor, 'link')).toHaveAttribute('aria-expanded', 'true');
+	await expect(url).toBeFocused();
+	await expect(url).toHaveValue('/example');
+	const trigger = await button(editor, 'link').boundingBox();
+	const dialog = await editor.getByRole('dialog').boundingBox();
+	if (!trigger || !dialog) throw new Error('Missing link dialog or trigger');
+	expect(dialog.x).toBeCloseTo(trigger.x, 0);
+	expect(dialog.y).toBeGreaterThan(trigger.y);
+	await page.keyboard.press('Escape');
+	await expect(editor.locator(CONTENT)).toBeFocused();
+	await expect(button(editor, 'link')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('rechecks clipping when only the viewport or a container changes size', async ({ page }) => {
+	const editor = page.locator('#selection');
+	await selectStart(page, editor);
+	const bubble = editor.locator(BUBBLE);
+	await page.setViewportSize({ width: 1280, height: 150 });
+	await expect(bubble).toHaveCount(0);
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await expect(bubble).toBeVisible();
+	await editor.evaluate((host) => {
+		host.style.overflow = 'hidden';
+		host.style.height = '1px';
+	});
+	await expect(bubble).toHaveCount(0);
+	await editor.evaluate((host) => {
+		host.style.height = '120px';
+	});
+	await expect(bubble).toBeVisible();
+});
+
+test('keeps the bubble inside the zoomed visual viewport', async ({ page, browserName }) => {
+	test.skip(browserName !== 'chromium', 'Page scale emulation requires CDP');
+	await page.setViewportSize({ width: 480, height: 900 });
+	const editor = page.locator('#selection');
+	await selectStart(page, editor);
+	const selection = await page.evaluate(() => {
+		const range = document.getSelection()?.getRangeAt(0);
+		if (!range) throw new Error('Missing selection');
+		const { top, bottom } = range.getBoundingClientRect();
+		return { top, bottom };
+	});
+	const session = await page.context().newCDPSession(page);
+	await session.send('Emulation.setPageScaleFactor', {
+		pageScaleFactor: 900 / (selection.bottom + 4),
+	});
+	await expect
+		.poll(() =>
+			editor.locator('.notectl-bubble-toolbar-popup').evaluate((popup, top) => {
+				const view = window.visualViewport;
+				const box = popup.getBoundingClientRect();
+				return (
+					view &&
+					view.scale > 1 &&
+					box.top >= view.offsetTop &&
+					box.bottom < top &&
+					box.left >= view.offsetLeft &&
+					box.right <= view.offsetLeft + view.width
+				);
+			}, selection.top),
+		)
+		.toBe(true);
+});
+
+test('clears popup positioning rules on every dismissal', async ({ page }) => {
+	const editor = page.locator('#selection notectl-editor');
+	const rules = () =>
+		editor.evaluate(
+			(host) =>
+				host.shadowRoot?.adoptedStyleSheets
+					.flatMap((sheet) => Array.from(sheet.cssRules))
+					.filter(
+						(rule) =>
+							rule.cssText.includes('data-notectl-style-token') &&
+							rule.cssText.includes('position: fixed'),
+					).length,
+		);
+	const initial = await rules();
+	await selectStart(page, editor);
+	for (let i = 0; i < 4; i++) {
+		await expect(editor.locator(BUBBLE)).toBeVisible();
+		expect(await rules()).toBeGreaterThan(initial ?? 0);
+		await page.keyboard.press('Escape');
+		await expect(editor.locator(BUBBLE)).toHaveCount(0);
+		expect(await rules()).toBe(initial);
+		if (i < 3) await page.keyboard.press('Shift+ArrowRight');
+	}
+});
+
+test('places the bubble below mixed font sizes on one line', async ({ page }) => {
+	const editor = page.locator('#selection notectl-editor');
+	await editor.evaluate((el: NotectlEditor) =>
+		el.setContentHTML('<p><strong>BigText</strong> end</p>'),
+	);
+	const big = editor.locator('strong');
+	await big.evaluate((el) => {
+		el.style.fontSize = '96px';
+	});
+	await editor.locator(CONTENT).focus();
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(editor.locator(BUBBLE)).toBeVisible();
+	const bottom = await big.evaluate((el) => el.getBoundingClientRect().bottom);
+	const top = await editor.locator(BUBBLE).evaluate((el) => el.getBoundingClientRect().top);
+	expect(top).toBeGreaterThan(bottom);
+});
+
+test('the visible keyboard tooltip follows the bubble on scroll', async ({ page }) => {
+	const editor = page.locator('#selection');
+	await page.evaluate(() => {
+		document.body.style.paddingBottom = '100vh';
+	});
+	await selectStart(page, editor);
+	await page.keyboard.press('Alt+F10');
+	const tooltip = editor.getByRole('tooltip');
+	await expect(tooltip).toBeVisible();
+	const before = await tooltip.evaluate((el) => el.getBoundingClientRect().top);
+	await page.evaluate(() => window.scrollBy(0, 120));
+	await expect
+		.poll(() => tooltip.evaluate((el) => el.getBoundingClientRect().top))
+		.toBeCloseTo(before - 120, 0);
+});

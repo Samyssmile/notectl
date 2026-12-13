@@ -69,19 +69,32 @@ export function makeRect(left: number, top: number, right: number, bottom: numbe
 }
 
 /**
- * Unites the selection fragments on the caret's line. Fragments taller than
- * two lines are the boxes of fully selected blocks and are ignored.
+ * Unites the selection fragments on the caret's line. A range can include a
+ * fully selected block's box around its text. Large type next to smaller text
+ * also crosses the caret's midpoint, but does not enclose that text.
  */
 function lineAt(rects: readonly ViewportRect[], caret: ViewportRect): ViewportRect {
 	const middle: number = caret.top + caret.height / 2;
-	const maxHeight: number = caret.height > 0 ? caret.height * 2 : Number.POSITIVE_INFINITY;
+	const fragments = rects.filter((rect) => rect.top <= middle && middle <= rect.bottom);
 	let left: number = Number.POSITIVE_INFINITY;
 	let top: number = Number.POSITIVE_INFINITY;
 	let right: number = Number.NEGATIVE_INFINITY;
 	let bottom: number = Number.NEGATIVE_INFINITY;
 
-	for (const rect of rects) {
-		if (rect.height > maxHeight || middle < rect.top || middle > rect.bottom) continue;
+	for (const rect of fragments) {
+		if (
+			rect.height > caret.height &&
+			fragments.some(
+				(other) =>
+					other.width > 0 &&
+					other.height < rect.height &&
+					other.left >= rect.left &&
+					other.right <= rect.right &&
+					other.top >= rect.top &&
+					other.bottom <= rect.bottom,
+			)
+		)
+			continue;
 		left = Math.min(left, rect.left);
 		top = Math.min(top, rect.top);
 		right = Math.max(right, rect.right);
